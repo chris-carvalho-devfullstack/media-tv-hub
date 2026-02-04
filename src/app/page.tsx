@@ -1,101 +1,102 @@
-import Image from "next/image";
+'use client'; 
+
+import React, { useState, useEffect, useRef } from 'react';
+import VideoPlayer from '@/components/player/VideoPlayer';
+import NewsTicker from '@/components/overlays/NewsTicker';
+import { CloudSun, MapPin } from 'lucide-react';
+// Importamos o Menu e a lista de canais criados no passo anterior
+import { ChannelMenu, CHANNELS, Channel } from '@/components/ui/ChannelMenu';
 
 export default function Home() {
-  return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="https://nextjs.org/icons/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+  // 1. CONFIGURAÇÃO DE CANAL
+  // Tenta iniciar com o vídeo 'local' (coelho/teste) para manter seu padrão atual.
+  // Se não achar, pega o primeiro da lista (Fox).
+  const defaultChannel = CHANNELS.find(c => c.id === 'local') || CHANNELS[0];
+  const [currentChannel, setCurrentChannel] = useState<Channel>(defaultChannel);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="https://nextjs.org/icons/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  // 2. ESTADO DE VISIBILIDADE (Para o botão discreto)
+  const [showSettings, setShowSettings] = useState(false);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // 3. RELÓGIO
+  const [time, setTime] = useState<string>('00:00');
+
+  useEffect(() => {
+    setTime(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+    const interval = setInterval(() => {
+      setTime(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // 4. LÓGICA DE DETECÇÃO DE MOUSE
+  const handleMouseMove = () => {
+    // Mostra o botão imediatamente
+    setShowSettings(true);
+
+    // Limpa o timer anterior (se existir)
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+
+    // Define um novo timer para esconder após 3 segundos de inatividade
+    timeoutRef.current = setTimeout(() => {
+      setShowSettings(false);
+    }, 3000);
+  };
+
+  return (
+    <main 
+      className="relative w-full h-screen overflow-hidden bg-black text-white font-sans"
+      onMouseMove={handleMouseMove} // Detecta movimento em qualquer lugar da tela
+    >
+      
+      {/* 1. VÍDEO (Dinâmico baseando na escolha do menu) */}
+      <VideoPlayer 
+        key={currentChannel.url} // A Key força o reload limpo ao trocar de canal
+        src={currentChannel.url} 
+        type={currentChannel.type} 
+      />
+
+      {/* 2. MENU DE CONFIGURAÇÃO (DISCRETO) */}
+      {/* Só aparece se showSettings for true. Tem transição suave. */}
+      <div className={`transition-opacity duration-500 ease-in-out ${showSettings ? 'opacity-100' : 'opacity-0'}`}>
+        <ChannelMenu 
+          currentUrl={currentChannel.url}
+          onSelectChannel={(channel) => setCurrentChannel(channel)}
+        />
+      </div>
+
+      {/* 3. OVERLAYS DO TOPO (Estáticos) */}
+      <div className="absolute top-6 left-6 z-20 flex items-center gap-2 pointer-events-none">
+        <div className="bg-red-600 px-3 py-1 rounded font-bold text-xs tracking-wider shadow-lg animate-pulse">
+          NO AR
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+        <div className="bg-black/40 px-3 py-1 rounded text-xs font-medium backdrop-blur-md uppercase tracking-wide border border-white/10">
+          {currentChannel.name}
+        </div>
+      </div>
+
+      <div className="absolute top-6 right-6 z-20 flex flex-col items-end gap-2 pointer-events-none">
+        {/* Adicionei 'pointer-events-none' para o overlay não bloquear o clique no menu se ficarem sobrepostos, 
+            mas o menu tem z-index maior (z-50) então ele ganha prioridade */}
+        <div className="bg-black/40 p-3 rounded-xl backdrop-blur-md border border-white/10 flex items-center gap-4 shadow-xl">
+          <div className="flex flex-col items-end">
+            <span className="text-4xl font-bold leading-none tracking-tight">{time}</span>
+            <div className="flex items-center gap-1 text-xs text-gray-300 uppercase">
+              <MapPin size={10} />
+              <span>São Paulo</span>
+            </div>
+          </div>
+          <div className="h-10 w-px bg-white/20"></div>
+          <div className="flex items-center gap-2">
+            <CloudSun size={32} className="text-yellow-400" />
+            <span className="text-3xl font-bold leading-none">24°</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 4. RODAPÉ (NOTÍCIAS) */}
+      <NewsTicker />
+
+    </main>
   );
 }
